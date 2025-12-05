@@ -117,6 +117,7 @@ export default function AutoAdaptationSystem() {
     const [currentStepIndex, setCurrentStepIndex] = useState(-1);
     const [logs, setLogs] = useState([]);
     const [progress, setProgress] = useState(0);
+    const logEndRef = React.useRef(null);
 
     const startTask = () => {
         if (isRunning) return;
@@ -126,6 +127,13 @@ export default function AutoAdaptationSystem() {
         setProgress(0);
     };
 
+    // Auto-scroll logs to bottom
+    useEffect(() => {
+        if (logEndRef.current) {
+            logEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [logs]);
+
     useEffect(() => {
         if (!isRunning || currentStepIndex >= LOG_STEPS.length) {
             if (currentStepIndex >= LOG_STEPS.length) setIsRunning(false);
@@ -134,12 +142,21 @@ export default function AutoAdaptationSystem() {
 
         const step = LOG_STEPS[currentStepIndex];
         const stepLogs = MOCK_LOGS[step.step];
+
+        if (!stepLogs || stepLogs.length === 0) {
+            setCurrentStepIndex(prev => prev + 1);
+            return;
+        }
+
         let logIndex = 0;
 
         // Simulate logs streaming
         const logInterval = setInterval(() => {
             if (logIndex < stepLogs.length) {
-                setLogs(prev => [...prev, { text: stepLogs[logIndex], type: 'info', time: new Date().toLocaleTimeString() }]);
+                const logText = stepLogs[logIndex];
+                if (logText) {
+                    setLogs(prev => [...prev, { text: logText, type: 'info', time: new Date().toLocaleTimeString() }]);
+                }
                 logIndex++;
             }
         }, step.duration / stepLogs.length);
@@ -296,20 +313,20 @@ export default function AutoAdaptationSystem() {
                                 </div>
                             ) : (
                                 logs.map((log, index) => (
-                                    <div key={index} className="mb-1.5 flex gap-3 animate-in fade-in slide-in-from-left-2 duration-300">
+                                    <div key={index} className="mb-1.5 flex gap-3 opacity-0 animate-fadeIn">
                                         <span className="text-slate-500 shrink-0">[{log.time}]</span>
                                         <span className={`${
-                                            log.text.includes('[WARN]') ? 'text-yellow-400' :
-                                                log.text.includes('[SUCCESS]') ? 'text-green-400 font-bold' :
+                                            log.text?.includes('[WARN]') ? 'text-yellow-400' :
+                                                log.text?.includes('[SUCCESS]') ? 'text-green-400 font-bold' :
                                                     'text-slate-300'
                                         }`}>
-                      {log.text}
+                      {log.text || ''}
                     </span>
                                     </div>
                                 ))
                             )}
                             {/* Anchor for auto-scroll */}
-                            <div id="log-end"></div>
+                            <div ref={logEndRef}></div>
                         </div>
                     </div>
 
@@ -349,14 +366,27 @@ export default function AutoAdaptationSystem() {
           width: 8px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: #0f172a; 
+          background: #0f172a;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #334155; 
+          background: #334155;
           border-radius: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #475569; 
+          background: #475569;
+        }
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateX(-8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.3s ease-out forwards;
         }
       `}</style>
         </div>
